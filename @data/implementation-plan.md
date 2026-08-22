@@ -13,14 +13,14 @@
 
 Do **not** rebuild Phases 0–9. The local backend, Streamlit demo, Stitch `frontend/`, CORS/`$PORT`/503, tests, and CI already exist.
 
-**Begin at Phase 10 — Deploy Railway + Vercel.**
+**Begin at Phase 11 — Hosted eval.**
 
 | Order | Phase | Why it exists |
 |---|---|---|
 | Done | **8 — Correction: production frontend** | `frontend/` Next.js App Router matches Stitch. |
 | Done | **9 — Correction: API for split-origin** | `CORS_ORIGINS`, `$PORT` start files, 503 when store fails. |
-| **Start** | **10 — Deploy** | Railway API, then Vercel UI. |
-| Last | **11 — Hosted eval** | Smoke the live URLs. |
+| Done | **10 — Deploy** | Railway API + Vercel UI live. |
+| **Start** | **11 — Hosted eval** | Smoke the live URLs. |
 
 Hand this file plus [zomato_sample](./zomato_sample/README.md) and [deployment-plan.md](./deployment-plan.md) to the other app.
 
@@ -40,7 +40,7 @@ Hand this file plus [zomato_sample](./zomato_sample/README.md) and [deployment-p
 | 7 | *(old deploy number)* | **Superseded** | Work moved to Phases 8–11 |
 | **8** | **FE correction (Stitch → React/Next)** | **Done locally** | `frontend/` Next.js App Router |
 | **9** | **API correction (CORS, PORT, 503)** | **Done locally** | `CORS_ORIGINS`, `Procfile`, `railway.toml`, 503 |
-| **10** | **Railway + Vercel** | **Not started** | No Dockerfile / Procfile |
+| **10** | **Railway + Vercel** | **Done** | Railway API + Vercel UI live |
 | **11** | **Hosted eval** | **Not started** | |
 
 Local MVP path **preferences → filter → LLM → Streamlit** already works. Hosted path **Vercel → Railway → LLM** does not.
@@ -187,12 +187,12 @@ Host backend on Railway, frontend on Vercel. Secrets only on Railway.
 
 Follow [deployment-plan.md](./deployment-plan.md).
 
-- [ ] Push repo
-- [ ] Railway: service from repo, backend env (`LLM_*`, `CACHE_PATH`, `CORS_ORIGINS`, …), deploy
-- [ ] Confirm `GET {railway}/health`
-- [ ] Vercel: root `frontend/`, `API_BASE_URL=https://….up.railway.app` only
-- [ ] Set Railway `CORS_ORIGINS` to the Vercel URL; redeploy API if needed
-- [ ] Confirm Vercel has **no** `LLM_API_KEY`
+- [x] Push repo
+- [x] Railway: service from repo, backend env (`LLM_*`, `CACHE_PATH`, `CORS_ORIGINS`, …), deploy
+- [x] Confirm `GET {railway}/health`
+- [x] Vercel: root `frontend/`, `API_BASE_URL=https://….up.railway.app` only
+- [x] Set Railway `CORS_ORIGINS` to the Vercel URL; redeploy API if needed
+- [x] Confirm Vercel has **no** `LLM_API_KEY`
 
 #### Deliverables
 

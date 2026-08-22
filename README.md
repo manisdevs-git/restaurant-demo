@@ -197,7 +197,7 @@ restaurant-demo/
 | 6 — Hardening | Complete |
 | 8 — Production frontend | Complete (`frontend/`) |
 | 9 — API CORS / `$PORT` / 503 | Complete |
-| 10 — Railway + Vercel | In progress |
+| 10 — Railway + Vercel | Complete |
 
 See [@data/implementation-plan.md](@data/implementation-plan.md) for details.
 

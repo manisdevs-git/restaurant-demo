@@ -78,7 +78,8 @@ Railway disk is ephemeral unless you persist the file. Pick one:
 
 | Option | How | Trade-off |
 |---|---|---|
-| **Re-download on cold start** | Default. First boot hits Hugging Face and writes parquet | Slow first request; needs outbound HF access |
+| **Re-download on cold start** | Default if no parquet in the image | Slow first request; can OOM on small Railway plans |
+| **Baked parquet (current)** | `data/processed/restaurants.parquet` is committed so Nixpacks ships the cache | Fast boot; refresh needs a rebuild |
 | **Volume** | Attach a Railway volume and set `CACHE_PATH` to a path on that volume | Survives redeploys; still a file |
 | **Bake into image** | Copy a built `restaurants.parquet` into the deploy artifact | Faster boot; image is larger; refresh needs a rebuild |
 
