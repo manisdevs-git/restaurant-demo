@@ -1,345 +1,269 @@
-# Implementation Plan — AI-Powered Restaurant Recommendation System
+# Implementation Plan — Restaurant Demo
 
 > **Project:** `restaurant-demo`  
-> **Reference:** [Architecture](./architecture.md) | [Problem Statement](./problemStatement.md)
+> **Locked deploy:** FastAPI on [Railway](https://railway.com/) + React/Next on [Vercel](https://vercel.com/)  
+> **Storage:** Parquet file + in-memory list. **No database.**  
+> **Production UI design:** [zomato_sample](./zomato_sample/README.md) (Google Stitch)
+
+**References:** [Architecture](./architecture.md) · [Deployment](./deployment-plan.md) · [Eval](./eval.md) · [Edge cases](./edge-case.md)
 
 ---
 
-## Overview
+## START HERE (next chat / other app)
 
-This plan breaks the project into **6 phases**, each delivering a testable increment. Complete phases in order; each phase has entry criteria, tasks, deliverables, and exit criteria.
+Do **not** rebuild Phases 0–9. The local backend, Streamlit demo, Stitch `frontend/`, CORS/`$PORT`/503, tests, and CI already exist.
 
-**Estimated total effort:** 3–5 days (solo developer, MVP scope)
+**Begin at Phase 10 — Deploy Railway + Vercel.**
+
+| Order | Phase | Why it exists |
+|---|---|---|
+| Done | **8 — Correction: production frontend** | `frontend/` Next.js App Router matches Stitch. |
+| Done | **9 — Correction: API for split-origin** | `CORS_ORIGINS`, `$PORT` start files, 503 when store fails. |
+| **Start** | **10 — Deploy** | Railway API, then Vercel UI. |
+| Last | **11 — Hosted eval** | Smoke the live URLs. |
+
+Hand this file plus [zomato_sample](./zomato_sample/README.md) and [deployment-plan.md](./deployment-plan.md) to the other app.
 
 ---
 
-## Phase Summary
+## Current status (2026-08-22)
 
-| Phase | Name | Duration | Outcome |
+| Phase | Name | Status | In repo |
 |---|---|---|---|
-| 0 | Project Setup | 0.5 day | Runnable skeleton, dependencies, config |
-| 1 | Data Ingestion & Preprocessing | 0.5–1 day | Clean dataset loaded and cached |
-| 2 | Filter Engine & Domain Models | 0.5–1 day | Deterministic candidate selection works |
-| 3 | LLM Integration | 0.5–1 day | Ranked recommendations with explanations |
-| 4 | API Layer | 0.5 day | REST endpoints functional |
-| 5 | UI & End-to-End Demo | 0.5–1 day | User-facing app complete |
-| 6 | Hardening & Evaluation | 0.5 day | Edge cases, tests, eval checklist passed |
+| 0 | Project setup | **Done** | `src/`, `.env.example`, `requirements.txt`, CI |
+| 1 | Data ingest + parquet | **Done** | `src/data/loader.py`, `preprocessor.py` |
+| 2 | Filter + domain models | **Done** | `src/data/filter.py`, `src/models/` |
+| 3 | LLM + fallback | **Done** | `src/llm/` (`openai` + `google-genai`) |
+| 4 | FastAPI | **Done** (Phase 9 corrected) | `src/main.py`, `src/api/` |
+| 5 | UI | **Partial** | Streamlit `ui/` **done**. `frontend/` **done** (Phase 8) |
+| 6 | Hardening + tests | **Done** (local) | `tests/`, `.github/workflows/ci.yml` |
+| 7 | *(old deploy number)* | **Superseded** | Work moved to Phases 8–11 |
+| **8** | **FE correction (Stitch → React/Next)** | **Done locally** | `frontend/` Next.js App Router |
+| **9** | **API correction (CORS, PORT, 503)** | **Done locally** | `CORS_ORIGINS`, `Procfile`, `railway.toml`, 503 |
+| **10** | **Railway + Vercel** | **Not started** | No Dockerfile / Procfile |
+| **11** | **Hosted eval** | **Not started** | |
+
+Local MVP path **preferences → filter → LLM → Streamlit** already works. Hosted path **Vercel → Railway → LLM** does not.
 
 ---
 
-## Phase 0 — Project Setup
+## Completed work (do not redo)
 
-### Goal
-Establish project structure, tooling, and configuration so later phases can build incrementally.
+### Phase 0 — Project setup — Done
 
-### Entry Criteria
-- Repository cloned
-- Python 3.10+ available
+Skeleton, `src/config.py`, `GET /health`, `.gitignore`, README local run, GitHub Actions.
 
-### Tasks
+### Phase 1 — Data ingest — Done
 
-- [ ] Create folder structure per [architecture.md](./architecture.md) §7
-- [ ] Add `requirements.txt`:
-  - `fastapi`, `uvicorn`
-  - `pandas`, `datasets`, `pyarrow`
-  - `pydantic`, `python-dotenv`
-  - `httpx` or provider SDK (`openai`)
-  - `streamlit` (if using Streamlit UI)
-  - `pytest`, `pytest-asyncio`
-- [ ] Add `.env.example` with `LLM_API_KEY`, `LLM_MODEL`, etc.
-- [ ] Add `.gitignore` (`data/processed/`, `.env`, `__pycache__/`)
-- [ ] Create `src/config.py` — load env vars with defaults
-- [ ] Create placeholder `src/main.py` with health endpoint stub
-- [ ] Update `README.md` with setup and run instructions
+Hugging Face `ManikaSaini/zomato-restaurant-recommendation` → preprocess → `data/processed/restaurants.parquet` → memory. No DB.
 
-### Deliverables
-- Project skeleton
-- `pip install -r requirements.txt` succeeds
-- App starts without errors
+### Phase 2 — Filter — Done
 
-### Exit Criteria
-- [ ] `GET /health` returns `{ "status": "ok" }`
-- [ ] Config loads from environment
+Location / cuisine / rating / budget filters, `MAX_CANDIDATES` cap, `/metadata/locations`, `/metadata/cuisines`.
 
----
+### Phase 3 — LLM — Done
 
-## Phase 1 — Data Ingestion & Preprocessing
+`generate_recommendation_json`, Gemini or OpenAI via `.env`, JSON parse, hallucination drop, rating fallback. Use `gemini-3.5-flash-lite` (not retired `gemini-2.5-flash`).
 
-### Goal
-Load the Hugging Face Zomato dataset, normalize it, and cache for fast reuse.
+### Phase 4 — API — Done (local)
 
-### Entry Criteria
-- Phase 0 complete
+| Method | Path |
+|---|---|
+| `GET` | `/health`, `/config`, `/restaurants/stats` |
+| `GET` | `/metadata/locations`, `/metadata/cuisines` |
+| `POST` | `/filter`, `/recommendations` |
 
-### Tasks
+**Phase 9 correction:** `CORS_ORIGINS` allow-list, Railway `$PORT` start, 503 when the store fails to load.
 
-- [ ] Implement `src/data/loader.py`
-  - Use `datasets.load_dataset("ManikaSaini/zomato-restaurant-recommendation")`
-  - Convert to pandas DataFrame
-- [ ] Implement `src/data/preprocessor.py`
-  - Map raw columns to canonical schema (name, location, cuisine, rating, cost)
-  - Parse cost strings (e.g. `"300"`, `"₹800"`) → integer
-  - Derive `budget_tier` (low / medium / high) using percentile or fixed thresholds
-  - Normalize location and cuisine strings (trim, lowercase for matching)
-  - Handle missing ratings and costs
-- [ ] Cache processed data to `data/processed/restaurants.parquet`
-  - Skip re-download if cache exists and is valid
-- [ ] Create `src/models/restaurant.py` — Pydantic model
-- [ ] Write unit tests for preprocessor (cost parsing, budget tier, null handling)
+### Phase 5 — Streamlit demo — Done
 
-### Deliverables
-- Cached parquet file
-- `load_restaurants()` function returning typed records
+`ui/app.py` + `ui/api_client.py` call `API_BASE_URL`. Keep for local testing. **Not** the Vercel app.
 
-### Exit Criteria
-- [ ] Dataset loads successfully from Hugging Face (first run)
-- [ ] Subsequent runs load from cache in < 5 seconds
-- [ ] At least 1000+ valid restaurant records after cleaning
-- [ ] Unit tests for preprocessor pass
+### Phase 6 — Hardening — Done (local)
 
-### Sample validation script
-
-```python
-from src.data.loader import load_restaurants
-
-restaurants = load_restaurants()
-assert len(restaurants) > 0
-assert all(r.name for r in restaurants)
-print(f"Loaded {len(restaurants)} restaurants")
-print(f"Locations: {sorted(set(r.location for r in restaurants))[:10]}")
-```
+Unit/integration/eval tests, CI, edge-case handling for the pipeline. Manual Stitch-parity UI checks wait for Phase 8.
 
 ---
 
-## Phase 2 — Filter Engine & Domain Models
+## Remaining phases (build these)
 
-### Goal
-Accept user preferences and return a filtered, ranked candidate list without LLM.
+### Phase 8 — Correction: production frontend — Done locally
 
-### Entry Criteria
-- Phase 1 complete (restaurants in memory)
+#### Goal
 
-### Tasks
+Replace the Streamlit-shaped production story with a **single-page React/Next app** that matches Google Stitch. Deploy target is Vercel. Streamlit stays local-only.
 
-- [ ] Create `src/models/preferences.py` — UserPreferences model with validation
-- [ ] Implement `src/data/filter.py`
-  - Filter by location (case-insensitive, partial match)
-  - Filter by cuisine (token / substring match)
-  - Filter by `min_rating`
-  - Filter by budget tier
-  - Cap results to `MAX_CANDIDATES` (sort by rating desc before cap)
-- [ ] Add metadata helpers:
-  - `get_available_locations()`
-  - `get_available_cuisines(location?)`
-- [ ] Write unit tests for each filter dimension and combined filters
+#### Why a correction phase
 
-### Deliverables
-- `filter_restaurants(preferences) -> list[Restaurant]`
-- Metadata endpoints data ready
+Phase 5 delivered a working demo UI. Path 2A + [zomato_sample](./zomato_sample/README.md) now require a different frontend. Do not restyle Streamlit for Vercel.
 
-### Exit Criteria
-- [ ] Valid preferences return non-empty candidate list for known cities
-- [ ] Overly strict filters return empty list (not an error)
-- [ ] Filter completes in < 500 ms on full dataset
-- [ ] All filter unit tests pass
+#### Entry criteria
 
-### Example test case
+- Phases 0–6 as above (already true)
+- Design pack present: `@data/zomato_sample/`
 
-```python
-prefs = UserPreferences(location="Bangalore", budget="medium", cuisine="Italian", min_rating=4.0)
-candidates = filter_restaurants(prefs, restaurants)
-assert all(c.rating >= 4.0 for c in candidates if c.rating is not None)
-```
+#### Tasks
 
----
+- [x] Create `frontend/` (Next.js App Router **or** Vite + React). Pick one and stick to it.
+- [x] Theme from `zomato_sample/stitch_ai_restaurant_recommendations_ui/saffron_sage/DESIGN.md` (Saffron & Sage, Inter).
+- [x] One page, six states — use `screen.png` + `code.html` in each folder:
+  - idle_state_desktop
+  - loading_state_desktop
+  - success_results_desktop
+  - success_results_mobile
+  - fallback_state_desktop
+  - empty_results_desktop
+  - error_states_desktop
+- [x] Form fields 1:1 with API: `location*`, `budget*` (`low|medium|high`), `cuisine` optional + Any, `min_rating` 0–5 step 0.5, `additional_preferences`
+- [x] Calls (same as Streamlit):
+  - `GET {API_BASE_URL}/health`
+  - `GET {API_BASE_URL}/metadata/locations`
+  - `GET {API_BASE_URL}/metadata/cuisines?location=`
+  - `POST {API_BASE_URL}/recommendations`
+- [x] Surface `summary`, metrics (`candidate_count`, results shown, `llm_used`), `fallback_reason`, cards (`rank`, `restaurant_name`, `cuisine`, `rating`, `estimated_cost`, `explanation`), empty `suggestions`
+- [x] Local default `API_BASE_URL=http://localhost:8000`
+- [x] No extra routes (no login, maps, restaurant detail)
+- [x] Do not put `LLM_API_KEY` in the frontend
 
-## Phase 3 — LLM Integration
+#### Deliverables
 
-### Goal
-Send filtered candidates to LLM; receive ranked recommendations with explanations.
+- Runnable `frontend/` against local FastAPI
+- README snippet: `uvicorn` + frontend start
 
-### Entry Criteria
-- Phase 2 complete
-- LLM API key configured
+#### Exit criteria
 
-### Tasks
-
-- [ ] Create `src/models/recommendation.py` — Recommendation, RecommendationResponse
-- [ ] Implement `src/llm/prompts.py`
-  - System prompt with JSON output schema
-  - User prompt template with preferences + candidate JSON
-- [ ] Implement `src/llm/client.py`
-  - Provider abstraction (start with one: OpenAI)
-  - Timeout, retry, error handling
-  - JSON parse and validate response
-- [ ] Implement `src/llm/fallback.py`
-  - Rule-based top-K by rating when LLM fails
-  - Template explanations
-- [ ] Implement `src/services/recommendation_service.py` — orchestrator
-- [ ] Write integration test with mocked LLM response
-
-### Deliverables
-- `get_recommendations(preferences) -> RecommendationResponse`
-- Fallback path when LLM unavailable
-
-### Exit Criteria
-- [ ] LLM returns valid JSON matching schema
-- [ ] Top 5 recommendations include name, cuisine, rating, cost, explanation
-- [ ] Fallback works when API key is missing or request times out
-- [ ] Prompt includes ≤ `MAX_CANDIDATES` restaurants (token control)
+- [x] All six Stitch states implemented
+- [x] Happy path works without curl
+- [x] Pixel/layout intent matches `zomato_sample` (E5-11)
+- [x] Streamlit still works locally (do not delete `ui/` unless asked)
 
 ---
 
-## Phase 4 — API Layer
+### Phase 9 — Correction: API for Vercel ↔ Railway — Done locally
 
-### Goal
-Expose recommendation functionality via REST API.
+#### Goal
 
-### Entry Criteria
-- Phase 3 complete
+Make FastAPI safe to call from a browser on another origin and runnable on Railway.
 
-### Tasks
+#### Entry criteria
 
-- [ ] Implement `src/api/schemas.py` — request/response DTOs
-- [ ] Implement `src/api/routes.py`:
-  - `GET /health`
-  - `GET /metadata/locations`
-  - `GET /metadata/cuisines`
-  - `POST /recommendations`
-- [ ] Wire routes in `src/main.py`
-- [ ] Add input validation and error responses (400, 422, 500)
-- [ ] Add CORS if UI is separate origin
-- [ ] Write API integration tests with `TestClient`
+- Phase 8 frontend can hit local API (or develop in parallel against `localhost:8000`)
 
-### Deliverables
-- Running FastAPI server on port 8000
-- OpenAPI docs at `/docs`
+#### Tasks
 
-### Exit Criteria
-- [ ] All endpoints respond correctly
-- [ ] Invalid input returns 422 with clear message
-- [ ] `POST /recommendations` returns full response in < 15 seconds
-- [ ] Integration tests pass
+- [x] Read `CORS_ORIGINS` from env (comma-separated). Local default: `http://localhost:3000`, `http://127.0.0.1:3000`. Prod: Vercel URL(s).
+- [x] Replace hardcoded `allow_origins=["*"]` in `src/main.py`
+- [x] Add `CORS_ORIGINS` to `.env.example` and `src/config.py`
+- [x] Railway start: `uvicorn src.main:app --host 0.0.0.0 --port $PORT` via `Procfile`, `railway.toml`, or `Dockerfile`
+- [x] If dataset/cache fails at boot: keep `/health` up; data routes return **503** (DEP-02). Today `lifespan` preload can take the process down.
+- [x] Document parquet on Railway: volume, bake file into image, or re-download on cold start (file cache, not a DB)
 
-### Sample API call
+#### Deliverables
 
-```bash
-curl -X POST http://localhost:8000/recommendations \
-  -H "Content-Type: application/json" \
-  -d '{
-    "location": "Bangalore",
-    "budget": "medium",
-    "cuisine": "Italian",
-    "min_rating": 4.0,
-    "additional_preferences": "family-friendly"
-  }'
-```
+- Env-driven CORS
+- Railway start artifact
+- 503 behavior when store is empty/unloaded
+
+#### Exit criteria
+
+- [x] Local React origin can call API
+- [x] Unknown origins can be rejected in prod config
+- [x] App binds `$PORT` when set
 
 ---
 
-## Phase 5 — UI & End-to-End Demo
+### Phase 10 — Deploy Railway + Vercel
 
-### Goal
-Build a user-facing interface that collects preferences and displays recommendations.
+#### Goal
 
-### Entry Criteria
-- Phase 4 complete
+Host backend on Railway, frontend on Vercel. Secrets only on Railway.
 
-### Tasks
+#### Entry criteria
 
-**Option A — Streamlit (recommended for speed)**
+- Phase 8 + 9 exit criteria
+- GitHub repo
 
-- [ ] Create `ui/app.py` or `src/ui/streamlit_app.py`
-- [ ] Form fields: location (dropdown), budget, cuisine, min rating, additional prefs
-- [ ] Populate dropdowns from `/metadata/*` endpoints
-- [ ] Submit → call `/recommendations` → display results
-- [ ] Loading spinner during LLM call
-- [ ] Empty state when no results
+#### Tasks
 
-**Option B — React frontend**
+Follow [deployment-plan.md](./deployment-plan.md).
 
-- [ ] Create simple form + results components
-- [ ] Call FastAPI backend
+- [ ] Push repo
+- [ ] Railway: service from repo, backend env (`LLM_*`, `CACHE_PATH`, `CORS_ORIGINS`, …), deploy
+- [ ] Confirm `GET {railway}/health`
+- [ ] Vercel: root `frontend/`, `API_BASE_URL=https://….up.railway.app` only
+- [ ] Set Railway `CORS_ORIGINS` to the Vercel URL; redeploy API if needed
+- [ ] Confirm Vercel has **no** `LLM_API_KEY`
 
-### Deliverables
-- Runnable demo app
-- End-to-end flow: user input → recommendations displayed
+#### Deliverables
 
-### Exit Criteria
-- [ ] User can select preferences and get recommendations without using curl
-- [ ] Results show all required fields (name, cuisine, rating, cost, explanation)
-- [ ] Error and empty states handled in UI
-- [ ] Demo runnable via documented commands in README
+- Live Railway URL
+- Live Vercel URL
 
----
+#### Exit criteria
 
-## Phase 6 — Hardening & Evaluation
-
-### Goal
-Handle edge cases, complete test suite, and pass functional evaluation checklist.
-
-### Entry Criteria
-- Phase 5 complete
-
-### Tasks
-
-- [ ] Implement edge case handling per [edge-case.md](./edge-case.md)
-- [ ] Run full eval checklist in [eval.md](./eval.md)
-- [ ] Add logging across pipeline stages
-- [ ] Document known limitations in README
-- [ ] Optional: add GitHub Actions CI for tests
-
-### Deliverables
-- Edge cases handled
-- Eval checklist completed
-- Production-ready MVP demo
-
-### Exit Criteria
-- [ ] All items in `eval.md` marked pass
-- [ ] No unhandled exceptions on common bad inputs
-- [ ] README documents setup, run, and test commands
+- [ ] Hosted UI loads locations from Railway
+- [ ] Submit recommendations shows cards or fallback
+- [ ] E7 / Phase 11 smoke list recorded
 
 ---
 
-## Dependency Graph
+### Phase 11 — Hosted evaluation
+
+#### Goal
+
+Prove Path 2A live, not only locally.
+
+#### Tasks
+
+- [ ] Run [eval.md](./eval.md) Phase 10/11 rows (`E7-*` / hosted checks)
+- [ ] Record Railway + Vercel URLs in eval sign-off
+- [ ] Confirm fallback if Railway key unset
+
+#### Exit criteria
+
+- [ ] All hosted P0 items Pass
+
+---
+
+## Dependency graph
 
 ```mermaid
 flowchart TD
-    P0[Phase 0: Setup] --> P1[Phase 1: Data]
-    P1 --> P2[Phase 2: Filter]
-    P2 --> P3[Phase 3: LLM]
-    P3 --> P4[Phase 4: API]
-    P4 --> P5[Phase 5: UI]
-    P5 --> P6[Phase 6: Hardening]
+    P0[0-6 Done: local MVP] --> P8[8 START: Stitch frontend]
+    P8 --> P9[9 API CORS + PORT]
+    P9 --> P10[10 Railway then Vercel]
+    P10 --> P11[11 Hosted eval]
 ```
 
----
-
-## Risk Register
-
-| Risk | Impact | Mitigation |
-|---|---|---|
-| Hugging Face dataset schema differs from expected | High | Inspect columns on first load; map flexibly |
-| LLM returns invalid JSON | Medium | Retry + JSON repair; fallback ranking |
-| No restaurants match filters | Medium | Return helpful message + relax suggestions |
-| LLM API costs / rate limits | Low | Cap candidates; use smaller model |
-| Cost field inconsistently formatted | Medium | Robust parser with tests |
+Phase 8 can start immediately. Phase 9 can overlap once the frontend has a local API URL.
 
 ---
 
-## Definition of Done (Project)
+## What the other app should not do
 
-The project is complete when:
-
-1. All 6 phases exit criteria are met
-2. `eval.md` functional checklist is 100% pass
-3. README allows a new developer to run the demo in < 10 minutes
-4. Core flow works: **preferences → filter → LLM → display**
+- Do not reimplement loader, filter, LLM client, or Streamlit
+- Do not add Postgres/SQLite
+- Do not deploy Streamlit to Vercel
+- Do not call Google Maps / Places
+- Do not put LLM keys on Vercel
+- Do not invent extra pages beyond the Stitch single-page states
 
 ---
 
-## Related Documents
+## Definition of done (remaining)
+
+1. `frontend/` matches [zomato_sample](./zomato_sample/README.md)
+2. FastAPI uses `CORS_ORIGINS` and `$PORT`
+3. Vercel UI → Railway API → parquet + LLM/fallback
+4. Hosted eval P0 items pass
+
+---
+
+## Related documents
 
 - [Architecture](./architecture.md)
+- [Deployment Plan](./deployment-plan.md)
 - [Edge Cases](./edge-case.md)
 - [Evaluation](./eval.md)
+- [Frontend design (Stitch)](./zomato_sample/README.md)
+- [Problem Statement](./problemStatement.md)

@@ -1,0 +1,5 @@
+# Force Python so Nixpacks does not treat frontend/ as the app.
+providers = ["python"]
+
+[variables]
+NIXPACKS_PYTHON_VERSION = "3.12"

@@ -80,6 +80,14 @@ Without `LLM_API_KEY` in `.env`, the app still runs but uses **fallback** rankin
 uvicorn src.main:app --reload
 ```
 
+On Railway the process binds `$PORT` via `Procfile` / `railway.toml`:
+
+```bash
+uvicorn src.main:app --host 0.0.0.0 --port $PORT
+```
+
+Browser callers are limited by `CORS_ORIGINS` (local default: `http://localhost:3000`, `http://127.0.0.1:3000`). If the parquet cache or Hugging Face download fails, `/health` still returns `200` and data routes return `503`.
+
 - Health check: [http://localhost:8000/health](http://localhost:8000/health)
 - API docs: [http://localhost:8000/docs](http://localhost:8000/docs)
 - Config summary: [http://localhost:8000/config](http://localhost:8000/config)
@@ -127,23 +135,40 @@ curl -X POST http://localhost:8000/recommendations ^
 
 Set `LLM_API_KEY` in `.env` to enable AI-generated explanations.
 
-## Run the UI (Phase 5)
+## Run the UI
 
-The Streamlit app calls the FastAPI backend. Run **both** in separate terminals:
+The FastAPI backend must be running first.
 
 **Terminal 1 — API**
 ```bash
 uvicorn src.main:app --reload
 ```
 
-**Terminal 2 — UI**
+### Production UI (Phase 8 — Next.js)
+
+Matches the Stitch design pack in `@data/zomato_sample/`. This is the Vercel frontend.
+
+**Terminal 2 — Next.js**
+```bash
+cd frontend
+copy .env.example .env.local
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Default `API_BASE_URL` is `http://localhost:8000`.
+
+Do not put `LLM_API_KEY` in the frontend. The browser only calls FastAPI.
+
+### Local Streamlit demo (Phase 5)
+
+Optional local demo. Not deployed to Vercel.
+
 ```bash
 streamlit run ui/app.py
 ```
 
-Open [http://localhost:8501](http://localhost:8501), set preferences in the sidebar, and click **Get Recommendations**.
-
-Optional: set `API_BASE_URL` in `.env` if the API runs on a different host/port.
+Open [http://localhost:8501](http://localhost:8501).
 
 ## Project Structure
 
@@ -151,7 +176,8 @@ Optional: set `API_BASE_URL` in `.env` if the API runs on a different host/port.
 restaurant-demo/
 ├── @data/              # Problem statement and planning docs
 ├── src/                # Application source code
-├── ui/                 # Streamlit demo app
+├── frontend/           # Next.js production UI (Phase 8)
+├── ui/                 # Streamlit demo app (local only)
 ├── tests/              # Unit, integration, and eval tests
 ├── data/processed/     # Cached dataset (gitignored)
 ├── .env.example        # Environment variable template
@@ -167,8 +193,11 @@ restaurant-demo/
 | 2 — Filter Engine | Complete |
 | 3 — LLM Integration | Complete |
 | 4 — API Layer | Complete |
-| 5 — UI | Complete |
+| 5 — Streamlit demo | Complete (local only) |
 | 6 — Hardening | Complete |
+| 8 — Production frontend | Complete (`frontend/`) |
+| 9 — API CORS / `$PORT` / 503 | Complete |
+| 10 — Railway + Vercel | In progress |
 
 See [@data/implementation-plan.md](@data/implementation-plan.md) for details.
 
@@ -189,6 +218,37 @@ pytest tests/eval/ tests/integration/test_api_hardening.py tests/integration/tes
 ```
 
 Full functional checklist: [@data/eval.md](@data/eval.md)
+
+## Hosted deploy (Phase 10)
+
+Split stack: FastAPI on [Railway](https://railway.com/), Next.js on [Vercel](https://vercel.com/). Streamlit stays local.
+
+### Railway (backend)
+
+Create a service from this repo root (not `frontend/`). Nixpacks is forced to Python via `nixpacks.toml`. Start command is in `Procfile` / `railway.toml`.
+
+| Variable | Required | Notes |
+|---|---|---|
+| `LLM_PROVIDER` | Yes | `google`, `openai`, or `groq` |
+| `LLM_API_KEY` | Yes for AI explanations | Missing key → fallback ranking |
+| `LLM_MODEL` | Yes | e.g. `gemini-3.5-flash-lite` |
+| `CORS_ORIGINS` | Yes in prod | Vercel URL(s), comma-separated. `https://*.vercel.app` is also allowed |
+| `DATASET_NAME` | No | Hugging Face dataset id |
+| `CACHE_PATH` | No | Default `data/processed/restaurants.parquet` |
+| `MAX_CANDIDATES` | No | Default `30` |
+| `TOP_K` | No | Default `5` |
+
+First boot downloads the dataset if no parquet volume is attached. `/health` stays up during ingest; data routes return 503 until the store is ready.
+
+### Vercel (frontend)
+
+Set the Vercel **Root Directory** to `frontend`.
+
+| Variable | Required | Notes |
+|---|---|---|
+| `API_BASE_URL` | Yes | Railway public URL, no trailing slash |
+
+Do **not** set `LLM_API_KEY`, `LLM_PROVIDER`, or `LLM_MODEL` on Vercel.
 
 ## CI
 

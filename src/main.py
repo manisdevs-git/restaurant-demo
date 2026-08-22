@@ -1,6 +1,7 @@
 """FastAPI application entry point."""
 
 import logging
+import threading
 from collections import Counter
 from contextlib import asynccontextmanager
 
@@ -10,16 +11,35 @@ from fastapi.responses import JSONResponse
 
 from src.api.routes import router
 from src.config import settings
-from src.services.restaurant_store import get_restaurants
+from src.services.restaurant_store import (
+    StoreUnavailableError,
+    get_restaurants,
+    get_store_error,
+    is_store_ready,
+    try_load_restaurants,
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
+def _preload_store() -> None:
+    if try_load_restaurants():
+        logger.info("Preloaded %d restaurants", len(get_restaurants()))
+        return
+    logger.error(
+        "Restaurant store unavailable at startup: %s. "
+        "/health stays up; data routes return 503.",
+        get_store_error(),
+    )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    restaurants = get_restaurants()
-    logger.info("Preloaded %d restaurants", len(restaurants))
+    # Load off the startup path so Railway can bind $PORT and pass /health
+    # while Hugging Face ingest or parquet read is still running.
+    threading.Thread(target=_preload_store, daemon=True, name="restaurant-preload").start()
+
     if settings.llm_api_key:
         logger.info("LLM configured (provider=%s, model=%s)", settings.llm_provider, settings.llm_model)
     else:
@@ -39,13 +59,25 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=list(settings.cors_origins),
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 app.include_router(router)
+
+
+@app.exception_handler(StoreUnavailableError)
+async def store_unavailable_handler(
+    request: Request, exc: StoreUnavailableError
+) -> JSONResponse:
+    logger.warning("Store unavailable on %s: %s", request.url.path, exc)
+    return JSONResponse(
+        status_code=503,
+        content={"detail": str(exc) or "Restaurant data is not available"},
+    )
 
 
 @app.exception_handler(Exception)
@@ -63,7 +95,7 @@ def health() -> dict[str, str]:
 
 
 @app.get("/config")
-def config_summary() -> dict[str, str | int | bool]:
+def config_summary() -> dict[str, str | int | bool | list[str]]:
     """Expose non-sensitive config for verification during development."""
     return {
         "llm_provider": settings.llm_provider,
@@ -73,6 +105,8 @@ def config_summary() -> dict[str, str | int | bool]:
         "top_k": settings.top_k,
         "llm_configured": settings.llm_api_key is not None,
         "cache_path": str(settings.cache_path),
+        "cors_origins": list(settings.cors_origins),
+        "store_ready": is_store_ready(),
     }
 
 

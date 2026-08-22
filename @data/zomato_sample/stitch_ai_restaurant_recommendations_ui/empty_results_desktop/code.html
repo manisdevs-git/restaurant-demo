@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AI Restaurant Recommendations - Empty Results</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-surface-variant": "#5b403b",
+                        "on-surface": "#1c1b1b",
+                        "inverse-on-surface": "#f3f0ef",
+                        "on-secondary": "#ffffff",
+                        "tertiary": "#5f5e59",
+                        "on-primary-fixed-variant": "#8f1200",
+                        "on-secondary-container": "#3b6d68",
+                        "on-tertiary-fixed": "#1c1c18",
+                        "on-secondary-fixed-variant": "#194f4a",
+                        "on-primary-fixed": "#3f0400",
+                        "outline-variant": "#e3beb7",
+                        "surface-container-high": "#eae7e7",
+                        "error-container": "#ffdad6",
+                        "on-primary-container": "#5c0800",
+                        "surface-tint": "#b5250e",
+                        "tertiary-fixed": "#e5e2db",
+                        "error": "#ba1a1a",
+                        "outline": "#8f706a",
+                        "on-background": "#1c1b1b",
+                        "primary-container": "#ff5a3d",
+                        "on-primary": "#ffffff",
+                        "tertiary-fixed-dim": "#c9c6c0",
+                        "tertiary-container": "#94928c",
+                        "background": "#fcf9f8",
+                        "surface-container": "#f0eded",
+                        "on-secondary-fixed": "#00201e",
+                        "secondary-fixed-dim": "#9dd0ca",
+                        "inverse-primary": "#ffb4a5",
+                        "surface-container-highest": "#e5e2e1",
+                        "secondary-fixed": "#b8ede6",
+                        "surface-container-lowest": "#ffffff",
+                        "primary": "#b5250e",
+                        "primary-fixed-dim": "#ffb4a5",
+                        "primary-fixed": "#ffdad3",
+                        "on-tertiary": "#ffffff",
+                        "surface": "#fcf9f8",
+                        "surface-bright": "#fcf9f8",
+                        "on-error": "#ffffff",
+                        "on-tertiary-fixed-variant": "#474742",
+                        "surface-dim": "#dcd9d9",
+                        "on-tertiary-container": "#2b2b27",
+                        "surface-variant": "#e5e2e1",
+                        "on-error-container": "#93000a",
+                        "inverse-surface": "#313030",
+                        "secondary-container": "#b8ede6",
+                        "surface-container-low": "#f6f3f2",
+                        "secondary": "#346762"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xs": "8px",
+                        "lg": "32px",
+                        "container-max": "1200px",
+                        "sm": "16px",
+                        "gutter": "20px",
+                        "md": "24px",
+                        "margin-mobile": "16px",
+                        "xl": "48px",
+                        "base": "4px"
+                    },
+                    "fontFamily": {
+                        "body-lg": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "title-lg": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "headline-lg-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "label-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-background text-on-background h-full flex flex-col font-body-md overflow-hidden">
+<!-- TopAppBar -->
+<header class="bg-surface dark:bg-surface-dim shadow-sm w-full z-50 docked full-width top shrink-0">
+<div class="flex justify-between items-center w-full px-margin-mobile md:px-lg h-16 max-w-container-max mx-auto">
+<div class="flex items-center gap-xs">
+<span aria-hidden="true" class="material-symbols-outlined text-title-lg font-title-lg font-bold text-primary dark:text-primary-fixed-dim">restaurant</span>
+<span class="text-title-lg font-title-lg font-bold text-primary dark:text-primary-fixed-dim">AI Restaurant Recommendations</span>
+</div>
+<div class="flex items-center gap-sm">
+<!-- Navigation removed as intent is focused on search results (or lack thereof) in main flow -->
+<button aria-label="Account" class="text-primary dark:text-inverse-primary hover:text-primary transition-colors duration-200 scale-95 active:scale-90 transition-transform p-xs rounded-full hover:bg-surface-variant flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="account_circle">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<div class="flex flex-1 overflow-hidden max-w-container-max mx-auto w-full relative">
+<!-- SideNavBar (Preference Panel) -->
+<aside class="hidden md:flex flex-col py-md gap-xs bg-surface-container-low dark:bg-surface-container-lowest border-r border-outline-variant h-full w-80 shrink-0 overflow-y-auto">
+<div class="px-md pb-md">
+<h2 class="font-title-lg text-title-lg text-primary dark:text-primary-fixed-dim font-bold">Preferences</h2>
+<p class="font-label-md text-label-md text-on-surface-variant mt-xs">Customize your AI search</p>
+</div>
+<nav class="flex flex-col gap-base flex-1 px-xs">
+<a class="flex items-center gap-sm px-sm py-xs text-on-surface-variant hover:bg-surface-variant rounded-full mx-2 transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined" data-icon="location_on">location_on</span>
+<span class="font-label-md text-label-md group-hover:text-primary">Location</span>
+</a>
+<a class="flex items-center gap-sm px-sm py-xs text-on-surface-variant hover:bg-surface-variant rounded-full mx-2 transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+<span class="font-label-md text-label-md group-hover:text-primary">Budget</span>
+</a>
+<a class="flex items-center gap-sm px-sm py-xs text-on-surface-variant hover:bg-surface-variant rounded-full mx-2 transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined" data-icon="restaurant">restaurant</span>
+<span class="font-label-md text-label-md group-hover:text-primary">Cuisine</span>
+</a>
+<a class="flex items-center gap-sm px-sm py-xs text-on-surface-variant hover:bg-surface-variant rounded-full mx-2 transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined" data-icon="star">star</span>
+<span class="font-label-md text-label-md group-hover:text-primary">Rating</span>
+</a>
+<!-- Active State Example (if one were active, but here we treat them as filters) -->
+<a class="flex items-center gap-sm px-sm py-xs bg-secondary-container text-on-secondary-container rounded-full mx-2 font-bold transition-colors duration-150 opacity-100" href="#">
+<span class="material-symbols-outlined" data-icon="tune">tune</span>
+<span class="font-label-md text-label-md">Preferences</span>
+</a>
+</nav>
+<div class="px-md mt-auto pt-md">
+<button class="w-full bg-primary-container text-on-primary font-label-md text-label-md py-sm px-md rounded-full shadow-[0px_10px_30px_rgba(26,26,26,0.05)] hover:bg-primary transition-colors flex items-center justify-center gap-xs">
+                    Find Restaurants
+                </button>
+</div>
+</aside>
+<!-- Main Canvas - Empty State -->
+<main class="flex-1 overflow-y-auto bg-background p-md md:p-lg flex flex-col items-center justify-center">
+<div class="max-w-2xl w-full flex flex-col items-center text-center space-y-lg">
+<!-- Empty State Illustration/Icon -->
+<div class="relative w-48 h-48 mb-xs flex items-center justify-center rounded-full bg-surface-container-high">
+<span class="material-symbols-outlined text-display font-display text-outline opacity-50" data-icon="search_off" style="font-size: 80px;">search_off</span>
+<!-- Subtle AI decoration to maintain theme -->
+<div class="absolute -top-4 -right-4 bg-secondary-container/20 p-2 rounded-full border border-secondary/10">
+<span class="material-symbols-outlined text-secondary" style="font-size: 24px;">temp_preferences_custom</span>
+</div>
+</div>
+<div class="space-y-sm">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">No restaurants matched your criteria.</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-lg mx-auto">
+                        Our AI couldn't find an exact match for your highly specific tastes in this area. Let's broaden the search a bit.
+                    </p>
+</div>
+<!-- Actionable Suggestions Bento Box -->
+<div class="w-full grid grid-cols-1 md:grid-cols-2 gap-sm mt-lg">
+<button class="flex flex-col items-start p-md bg-surface border border-outline-variant rounded-xl shadow-sm hover:shadow-[0px_10px_30px_rgba(26,26,26,0.05)] hover:border-primary-container transition-all duration-200 text-left group">
+<div class="flex items-center gap-xs text-primary mb-xs">
+<span class="material-symbols-outlined" data-icon="star_half">star_half</span>
+<span class="font-label-md text-label-md font-bold">Suggestion</span>
+</div>
+<h3 class="font-title-lg text-title-lg text-on-surface group-hover:text-primary transition-colors">Try lowering minimum rating</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-xs">You currently require a 4.8+ rating. Adjusting to 4.5+ reveals 12 more options.</p>
+</button>
+<button class="flex flex-col items-start p-md bg-surface border border-outline-variant rounded-xl shadow-sm hover:shadow-[0px_10px_30px_rgba(26,26,26,0.05)] hover:border-primary-container transition-all duration-200 text-left group">
+<div class="flex items-center gap-xs text-secondary mb-xs">
+<span class="material-symbols-outlined" data-icon="restaurant_menu">restaurant_menu</span>
+<span class="font-label-md text-label-md font-bold">Suggestion</span>
+</div>
+<h3 class="font-title-lg text-title-lg text-on-surface group-hover:text-primary transition-colors">Try a different cuisine</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-xs">Expand your palate beyond exactly matching your current selections.</p>
+</button>
+<div class="md:col-span-2 p-md bg-surface-container-low rounded-xl border border-outline-variant flex flex-col md:flex-row items-center justify-between gap-md">
+<div class="flex-1">
+<h3 class="font-title-lg text-title-lg text-on-surface mb-xs">Available cuisines in Bangalore:</h3>
+<div class="flex flex-wrap gap-xs">
+<span class="px-sm py-xs bg-surface border border-outline-variant rounded-full font-label-md text-label-md text-on-surface-variant">Italian</span>
+<span class="px-sm py-xs bg-surface border border-outline-variant rounded-full font-label-md text-label-md text-on-surface-variant">Chinese</span>
+<span class="px-sm py-xs bg-surface border border-outline-variant rounded-full font-label-md text-label-md text-on-surface-variant">North Indian</span>
+<span class="px-sm py-xs bg-surface border border-outline-variant rounded-full font-label-md text-label-md text-on-surface-variant">South Indian</span>
+</div>
+</div>
+<button class="shrink-0 px-md py-sm bg-surface text-primary border border-primary font-label-md text-label-md rounded-full hover:bg-primary-container hover:text-on-primary transition-colors">
+                            Apply These
+                        </button>
+</div>
+</div>
+<div class="pt-md">
+<button class="text-primary font-label-md text-label-md hover:underline flex items-center gap-xs">
+<span class="material-symbols-outlined text-sm" data-icon="refresh">refresh</span>
+                        Reset all filters
+                    </button>
+</div>
+</div>
+</main>
+</div>
+</body></html>

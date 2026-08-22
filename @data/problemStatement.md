@@ -1,7 +1,9 @@
 # AI-Powered Restaurant Recommendation System
 
 > **Project:** `restaurant-demo`  
-> **Use case:** Zomato-inspired restaurant recommendations powered by structured data and an LLM
+> **Use case:** Zomato-inspired restaurant recommendations powered by structured data and an LLM  
+> **Status:** Local MVP **done** (FastAPI + parquet + LLM + Streamlit). Remaining: Stitch `frontend/` → Railway + Vercel.  
+> **Start next:** [implementation-plan.md](./implementation-plan.md) **Phase 8**
 
 ---
 
@@ -111,6 +113,22 @@ A successful implementation should:
 3. Send filtered, structured context to the LLM (not raw unfiltered data)
 4. Return ranked recommendations with clear, personalized explanations
 5. Display results in a readable, user-friendly format
+6. Deploy as a split stack: FastAPI backend on Railway, React/Next frontend on Vercel
+
+---
+
+## Target Deployment (fixed)
+
+| Host | Role | Secrets | Status |
+|---|---|---|---|
+| **Railway** | FastAPI, parquet cache, Hugging Face ingest, LLM calls | `LLM_API_KEY` and backend config | Not deployed yet |
+| **Vercel** | React / Next.js UI | `API_BASE_URL` only — no LLM keys | `frontend/` not built yet |
+
+Streamlit (`ui/`) is a **local demo only**. It is not hosted on Vercel.
+
+Production UI must match [zomato_sample](./zomato_sample/README.md) (Google Stitch, single page, six states). That is **Phase 8**.
+
+See [implementation-plan.md](./implementation-plan.md) (start Phase 8) and [deployment-plan.md](./deployment-plan.md) (Phases 9–10).
 
 ---
 
@@ -124,4 +142,6 @@ A successful implementation should:
 
 ## Notes
 
-This document describes the problem scope for the `restaurant-demo` repository. Implementation details (framework choice, LLM provider, UI stack) are left to the developer, but the workflow above defines the required end-to-end behavior.
+This document is the problem scope. Implementation status and remaining phases live in [implementation-plan.md](./implementation-plan.md).
+
+**Fixed:** Railway (FastAPI) + Vercel (React/Next). No database. LLM provider is configurable (`google` / Gemini, `openai`, Groq). Streamlit is local-only. Do not rebuild Phases 0–6.

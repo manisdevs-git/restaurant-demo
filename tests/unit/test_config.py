@@ -3,11 +3,11 @@
 import os
 from unittest.mock import patch
 
-from src.config import Settings, load_settings
+from src.config import Settings, load_settings, parse_cors_origins
 
 
 def test_load_settings_defaults():
-    with patch.dict(os.environ, {}, clear=True):
+    with patch("src.config.load_dotenv"), patch.dict(os.environ, {}, clear=True):
         settings = load_settings()
 
     assert settings.llm_provider == "openai"
@@ -15,6 +15,10 @@ def test_load_settings_defaults():
     assert settings.max_candidates == 30
     assert settings.top_k == 5
     assert settings.dataset_name == "ManikaSaini/zomato-restaurant-recommendation"
+    assert settings.cors_origins == (
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    )
 
 
 def test_load_settings_from_env():
@@ -41,5 +45,26 @@ def test_settings_is_frozen():
         cache_path=load_settings().cache_path,
         max_candidates=30,
         top_k=5,
+        cors_origins=("http://localhost:3000",),
     )
     assert settings.llm_provider == "openai"
+
+
+def test_parse_cors_origins_defaults_when_empty():
+    assert parse_cors_origins(None) == (
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    )
+    assert parse_cors_origins("  ") == (
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    )
+
+
+def test_parse_cors_origins_from_csv():
+    assert parse_cors_origins(
+        "https://demo.vercel.app, http://localhost:3000/"
+    ) == (
+        "https://demo.vercel.app",
+        "http://localhost:3000",
+    )

@@ -10,21 +10,23 @@
 This document is the **functional test checklist** for validating each implementation phase. Mark each item **Pass / Fail / N/A** during Phase 6 and before demo/release.
 
 **Evaluator:** Automated + local verification  
-**Date:** 2026-08-15  
-**Environment:** Local  
-**LLM Provider:** OpenAI (optional; fallback tested without key)  
-**Model:** gpt-4o-mini
+**Date:** 2026-08-22  
+**Environment:** Local MVP done. Hosted Railway + Vercel after Phases 8–10.  
+**LLM Provider:** Configurable (`google` / Gemini, `openai`, Groq). Fallback tested without key.  
+**Model:** Example `gemini-3.5-flash-lite` (do not use retired `gemini-2.5-flash`)
 
-> **Phase 6 status:** All P0 items verified via automated tests (`pytest tests/ -v` — 80 tests passing). Manual UI checks (E5-*) should be confirmed locally with Streamlit.
+> **Local (Phases 0–6):** Automated P0 items pass (`pytest tests/ -v`). Streamlit demo works.  
+> **Remaining:** E5-11 + Phase 8 Stitch frontend; Phase 9 CORS/`$PORT`; E7-* after Phase 10 deploy.  
+> **Start next:** [implementation-plan.md](./implementation-plan.md) Phase 8.
 
 ---
 
 ## How to Use
 
-1. Complete phases 0–5 per [implementation-plan.md](./implementation-plan.md)
-2. Run automated tests: `pytest tests/ -v`
-3. Execute manual checks below in order
-4. Record evidence (screenshot, curl output, test log) for failed items
+1. Phases 0–6 are already done locally — do not re-run them as build work
+2. Build remaining phases 8 → 9 → 10 per [implementation-plan.md](./implementation-plan.md)
+3. Run `pytest tests/ -v` after API corrections
+4. Manual: Streamlit (existing) + Stitch `frontend/` (Phase 8) + hosted (Phase 11)
 5. All **P0** items must pass; **P1** items should pass
 
 ---
@@ -167,20 +169,21 @@ curl -X POST http://localhost:8000/recommendations \
 
 ---
 
-## Phase 5 — UI & End-to-End Demo
+## Phase 5 — Streamlit demo (done) + Phase 8 Stitch frontend (open)
 
 | ID | Test | Steps | Expected Result | Priority | Status |
 |---|---|---|---|---|---|
-| E5-01 | App launch | Run Streamlit/UI command from README | UI loads in browser | P0 | Manual |
+| E5-01 | App launch | Run local Streamlit and/or `frontend/` from README | UI loads in browser | P0 | Manual |
 | E5-02 | Location dropdown | Open UI | Populated from API/metadata | P0 | Manual |
 | E5-03 | Form validation | Submit without location | Blocked with message | P0 | Manual |
 | E5-04 | Happy path submit | Fill all fields; submit | Recommendations displayed | P0 | Manual |
-| E5-05 | Loading state | Submit during LLM call | Spinner or loading indicator | P1 | Manual |
-| E5-06 | Empty results | Use impossible filters | Friendly empty state | P0 | Manual |
-| E5-07 | API error | Stop backend; submit | Error message shown | P1 | Manual |
+| E5-05 | Loading state | Submit during LLM call | Matches `zomato_sample` loading screen | P1 | Manual |
+| E5-06 | Empty results | Use impossible filters | Matches `zomato_sample` empty screen | P0 | Manual |
+| E5-07 | API error | Stop backend; submit | Matches `zomato_sample` error screen | P1 | Manual |
 | E5-08 | Result fields | Inspect UI cards | Name, cuisine, rating, cost, explanation visible | P0 | Manual |
 | E5-09 | Re-submit | Change prefs; submit again | New results replace old | P1 | Manual |
 | E5-10 | Full E2E | Complete user journey without curl | Demo-ready | P0 | Manual |
+| E5-11 | Stitch parity | Compare `frontend/` to [zomato_sample](./zomato_sample/README.md) | Idle, loading, success, fallback, empty, error match mockups | P0 | Open — Phase 8 |
 
 ---
 
@@ -194,6 +197,34 @@ curl -X POST http://localhost:8000/recommendations \
 | E6-04 | Logging | Run recommendation flow | Key stages logged (filter count, LLM status) | P1 | Pass |
 | E6-05 | Clean install | New venv + README steps | Works end-to-end | P0 | Pass |
 | E6-06 | Performance | 5 consecutive API calls | No memory leak / degradation | P2 | Pass |
+
+---
+
+## Phase 8–9 — Frontend + API corrections (open)
+
+| ID | Test | Steps | Expected Result | Priority | Status |
+|---|---|---|---|---|---|
+| E8-01 | `frontend/` exists | Open `frontend/` | Next or Vite app runs locally | P0 | Open |
+| E8-02 | Local API wiring | UI → `http://localhost:8000` | Locations + recommendations work | P0 | Open |
+| E8-03 | Stitch states | Walk idle → load → success / empty / error / fallback | Matches zomato_sample | P0 | Open |
+| E9-01 | CORS env | Set `CORS_ORIGINS` | Local frontend origin allowed; `*` removed in prod config | P0 | Pass |
+| E9-02 | `$PORT` | Start with `PORT` set | Uvicorn binds that port | P0 | Pass |
+| E9-03 | Store 503 | Simulate failed load | `/health` up; data routes 503 | P1 | Pass |
+
+---
+
+## Phase 10–11 — Railway + Vercel (open)
+
+| ID | Test | Steps | Expected Result | Priority | Status |
+|---|---|---|---|---|---|
+| E7-01 | Railway health | `GET {railway}/health` | 200, `{ "status": "ok" }` | P0 | Open |
+| E7-02 | Railway recommendations | `POST {railway}/recommendations` with valid body | 200, ranked results or fallback | P0 | Open |
+| E7-03 | Vercel UI load | Open Vercel URL | Form loads; locations from Railway | P0 | Open |
+| E7-04 | Hosted happy path | Submit Bangalore / medium / Italian | Cards show name, cuisine, rating, cost, explanation | P0 | Open |
+| E7-05 | CORS | Browser call from Vercel origin | Succeeds; no CORS error | P0 | Open |
+| E7-06 | Fallback on Railway | Unset or invalid `LLM_API_KEY` on Railway | Fallback list; `llm_used: false` | P0 | Open |
+| E7-07 | No secrets on Vercel | Inspect Vercel env | Only `API_BASE_URL`; no `LLM_API_KEY` | P0 | Open |
+| E7-08 | Wrong `API_BASE_URL` | Point Vercel at a bad host | UI error; no crash | P1 | Open |
 
 ---
 
@@ -221,11 +252,13 @@ These validate the complete system against the original problem statement.
 | Phase 2 | 8 | 8 | 4 | 4 | Pass |
 | Phase 3 | 9 | 9 | 3 | 2 | Pass |
 | Phase 4 | 7 | 7 | 3 | 3 | Pass |
-| Phase 5 | 6 | — | 4 | — | Manual UI verification |
-| Phase 6 | 4 | 4 | 2 | 2 | Pass |
-| Acceptance | 6 | 5 | — | — | Pass |
+| Phase 5 Streamlit | 6 | 6 local | 4 | — | Streamlit done; Stitch FE open |
+| Phase 6 | 4 | 4 | 2 | 2 | Pass (local) |
+| Phase 8–9 | 5 | 5 | 1 | 1 | Pass (local) |
+| Phase 10–11 | 7 | 0 | 1 | 0 | Open after deploy |
+| Acceptance | 6 | 5 | — | — | Pass (local API) |
 
-**Release criteria:** All P0 items pass + all 6 acceptance tests pass.
+**Release criteria:** Local P0 still pass + Phase 8–11 P0 pass + hosted happy path.
 
 ---
 
@@ -238,7 +271,7 @@ pytest tests/ -v --tb=short
 # By layer
 pytest tests/unit/ -v
 pytest tests/integration/ -v
-pytest tests/e2e/ -v
+pytest tests/eval/ -v
 
 # With coverage (optional)
 pytest tests/ --cov=src --cov-report=term-missing
@@ -266,6 +299,8 @@ pytest tests/ --cov=src --cov-report=term-missing
 ## Related Documents
 
 - [Architecture](./architecture.md)
-- [Implementation Plan](./implementation-plan.md)
+- [Implementation Plan](./implementation-plan.md) — start Phase 8
 - [Edge Cases](./edge-case.md)
 - [Problem Statement](./problemStatement.md)
+- [Deployment Plan](./deployment-plan.md)
+- [Frontend design (Stitch)](./zomato_sample/README.md)

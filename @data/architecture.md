@@ -1,7 +1,23 @@
 # Architecture — AI-Powered Restaurant Recommendation System
 
 > **Project:** `restaurant-demo`  
-> **Reference:** [Problem Statement](./problemStatement.md)
+> **Reference:** [Problem Statement](./problemStatement.md)  
+> **Status:** Local backend **implemented**. Production `frontend/` and Railway/Vercel **not implemented**.  
+> **Start next:** [implementation-plan.md](./implementation-plan.md) **Phase 8**
+
+---
+
+## 0. Implementation status
+
+| Piece | Status |
+|---|---|
+| FastAPI + filter + parquet + LLM/fallback | Built (`src/`) |
+| Streamlit local demo | Built (`ui/`) — not the Vercel app |
+| Stitch design pack | Present (`@data/zomato_sample/`) |
+| React/Next `frontend/` | **Missing — Phase 8** |
+| `CORS_ORIGINS` / `$PORT` start | **Missing — Phase 9** (CORS currently `*`) |
+| Railway + Vercel | **Missing — Phase 10** |
+| Database | **Out of scope** (parquet + memory only) |
 
 ---
 
@@ -33,7 +49,7 @@ flowchart TB
     App[Application Core]
     HF[(Hugging Face Dataset)]
     LLM[LLM Provider API]
-    Cache[(Optional: Local Cache / DB)]
+    Cache[(Parquet cache + memory)]
 
     User --> UI
     UI --> App
@@ -50,8 +66,8 @@ flowchart TB
 | Dependency | Role | Required? |
 |---|---|---|
 | [Hugging Face Dataset](https://huggingface.co/datasets/ManikaSaini/zomato-restaurant-recommendation) | Restaurant metadata source | Yes |
-| LLM API (OpenAI, Azure OpenAI, Gemini, Ollama, etc.) | Ranking + explanations | Yes (with fallback) |
-| Optional SQLite / PostgreSQL | Persist cleaned dataset | No (MVP) |
+| LLM API (OpenAI, Gemini via `google-genai`, Groq, Ollama) | Ranking + explanations | Yes (with fallback) |
+| SQLite / PostgreSQL | Persist cleaned dataset | **No — not in this project** |
 
 ---
 
@@ -60,8 +76,9 @@ flowchart TB
 ```mermaid
 flowchart TB
     subgraph presentation [Presentation Layer]
-        UI[Web UI — Streamlit / React]
-        API[REST API — FastAPI]
+        UI[Web UI — React / Next on Vercel]
+        API[REST API — FastAPI on Railway]
+        LocalUI[Local-only Streamlit demo]
     end
 
     subgraph application [Application Layer]
@@ -85,6 +102,7 @@ flowchart TB
     end
 
     UI --> API
+    LocalUI --> API
     API --> PrefSvc
     API --> RecSvc
     PrefSvc --> UserPref
@@ -270,12 +288,15 @@ sequenceDiagram
 
 ### 5.7 Presentation Layer
 
-Two supported interfaces (implement at least one):
+Path 2A locks the hosted interfaces. Streamlit is optional for local demo only.
 
-| Interface | Technology | Use case |
-|---|---|---|
-| **REST API** | FastAPI | Backend service, integration tests |
-| **Web UI** | Streamlit or React | Demo / user-facing app |
+| Interface | Technology | Host | Use case |
+|---|---|---|---|
+| **REST API** | FastAPI | Railway | Production backend, integration tests |
+| **Web UI** | React / Next.js | Vercel | Production frontend — **Phase 8**, match [zomato_sample](./zomato_sample/README.md) |
+| **Local demo UI** | Streamlit | Local only | **Already built** (`ui/`). Not deployed to Vercel |
+
+**Visual source of truth:** [@data/zomato_sample](./zomato_sample/README.md) — Stitch single-page mockups (idle, loading, success, fallback, empty, error) and Saffron & Sage. `frontend/` must follow those screens, not invent extra routes.
 
 **API endpoints (minimum):**
 
@@ -333,7 +354,9 @@ restaurant-demo/
 │   ├── architecture.md
 │   ├── implementation-plan.md
 │   ├── edge-case.md
-│   └── eval.md
+│   ├── eval.md
+│   ├── deployment-plan.md
+│   └── zomato_sample/          # Stitch UI mockups (source of truth for frontend/)
 ├── src/
 │   ├── main.py                 # App entry point
 │   ├── config.py               # Env vars, constants
@@ -358,6 +381,8 @@ restaurant-demo/
 │   ├── unit/
 │   ├── integration/
 │   └── eval/
+├── ui/                         # Local Streamlit demo (not Vercel)
+├── frontend/                   # Phase 8 — React / Next.js from @data/zomato_sample (not in repo yet)
 ├── data/
 │   └── processed/              # Cached parquet (gitignored)
 ├── .env.example
@@ -369,15 +394,21 @@ restaurant-demo/
 
 ## 8. Configuration
 
-| Variable | Description | Example |
-|---|---|---|
-| `LLM_PROVIDER` | Provider identifier | `openai` |
-| `LLM_API_KEY` | API key | `sk-...` |
-| `LLM_MODEL` | Model name | `gpt-4o-mini` |
-| `DATASET_NAME` | Hugging Face dataset ID | `ManikaSaini/zomato-restaurant-recommendation` |
-| `CACHE_PATH` | Processed data path | `data/processed/restaurants.parquet` |
-| `MAX_CANDIDATES` | Max restaurants sent to LLM | `30` |
-| `TOP_K` | Recommendations returned | `5` |
+| Variable | Description | Example | Where |
+|---|---|---|---|
+| `LLM_PROVIDER` | Provider identifier | `google` / `openai` / `groq` | Railway only |
+| `LLM_API_KEY` | Provider secret | Gemini or OpenAI key | Railway only |
+| `LLM_MODEL` | Model name | `gemini-3.5-flash-lite` | Railway only |
+| `DATASET_NAME` | Hugging Face dataset ID | `ManikaSaini/zomato-restaurant-recommendation` | Railway |
+| `CACHE_PATH` | Processed data path | `data/processed/restaurants.parquet` | Railway |
+| `MAX_CANDIDATES` | Max restaurants sent to LLM | `30` | Railway |
+| `TOP_K` | Recommendations returned | `5` | Railway |
+| `API_BASE_URL` | Backend origin for the UI | `https://….up.railway.app` | Vercel (and local `.env`) |
+| `CORS_ORIGINS` | Allowed browser origins | `https://….vercel.app` | Railway — **Phase 9** (today CORS is `*`) |
+
+Retired Gemini IDs such as `gemini-2.5-flash` and `gemini-2.0-flash` are not valid for new Gemini API users. Prefer `gemini-3.5-flash-lite`.
+
+Never put `LLM_API_KEY` on Vercel. The browser only calls Railway.
 
 ---
 
@@ -385,35 +416,50 @@ restaurant-demo/
 
 | Concern | Mitigation |
 |---|---|
-| API key exposure | Store in `.env`, never commit |
+| API key exposure | Store in Railway env / local `.env`, never commit; do not set on Vercel |
 | Prompt injection via `additional_preferences` | Sanitize input, constrain LLM to JSON output |
 | Token limits | Cap candidate count; truncate long fields |
 | LLM latency | Timeout (30s), show loading state in UI |
 | Dataset size | Cache locally; filter before LLM |
+| CORS | Phase 9: `CORS_ORIGINS` env. Today `src/main.py` allows `*` |
 | PII | Dataset is public restaurant data; no user PII stored in MVP |
 
 ---
 
-## 10. Deployment View (MVP)
+## 10. Deployment View (Path 2A)
+
+**Fixed topology (not deployed yet):** Vercel (React/Next) → Railway (FastAPI) → Parquet + LLM. Streamlit is local-only.
+
+Build order: Phase 8 (`frontend/`) → Phase 9 (CORS + `$PORT`) → Phase 10 (Railway then Vercel).
 
 ```mermaid
 flowchart LR
-    subgraph local [Local / Demo]
-        Streamlit[Streamlit UI]
-        FastAPI[FastAPI Server]
-        Parquet[(Parquet Cache)]
+    User --> Vercel[Vercel frontend<br/>React / Next.js]
+    Vercel -->|API_BASE_URL| Railway[Railway FastAPI]
+    Railway --> Parquet[(Parquet cache)]
+    Railway --> LLM[Gemini / OpenAI / Groq]
+    Railway -.-> HF[Hugging Face ingest on first boot]
+
+    subgraph local [Local only]
+        Streamlit[Streamlit demo]
+        LocalAPI[uvicorn FastAPI]
     end
 
-    Streamlit --> FastAPI
-    FastAPI --> Parquet
-    FastAPI --> LLMCloud[LLM Cloud API]
+    Streamlit --> LocalAPI
 ```
+
+| Host | Runs | Env |
+|---|---|---|
+| **Railway** | FastAPI, dataset load/cache, LLM client | `LLM_*`, `CACHE_PATH`, `MAX_CANDIDATES`, `TOP_K`, `CORS_ORIGINS` |
+| **Vercel** | React / Next.js UI | `API_BASE_URL` only |
+| **Local** | `uvicorn` + optional Streamlit | `.env` as today |
+
+Details, start commands, and smoke tests: [deployment-plan.md](./deployment-plan.md).
 
 **Future production extensions:**
 
 - PostgreSQL for dataset + user session history
 - Redis for response caching
-- Containerized deployment (Docker)
 - Rate limiting on `/recommendations`
 
 ---
@@ -424,7 +470,7 @@ flowchart LR
 |---|---|
 | **Restaurant data** | Loaded from Hugging Face → cached locally → filtered in application code |
 | **Recommendations intelligence** | LLM API call with filtered candidates |
-| **Database** | Not required for MVP; optional for production persistence |
+| **Database** | Not used. Do not add one for this milestone. |
 
 The LLM does **not** replace the dataset. It ranks and explains pre-filtered, real records.
 
@@ -444,6 +490,8 @@ The LLM does **not** replace the dataset. It ranks and explains pre-filtered, re
 
 ## 13. Related Documents
 
-- [Implementation Plan](./implementation-plan.md) — phased build order
+- [Implementation Plan](./implementation-plan.md) — **start at Phase 8**
 - [Edge Cases](./edge-case.md) — corner scenarios and test cases
 - [Evaluation](./eval.md) — functional test checklist per phase
+- [Deployment Plan](./deployment-plan.md) — Railway + Vercel (Path 2A)
+- [Frontend design (Stitch)](./zomato_sample/README.md) — single-page mockups for `frontend/`

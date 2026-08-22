@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AI Restaurant Recommendations - Results</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-surface-variant": "#5b403b",
+                    "on-surface": "#1c1b1b",
+                    "inverse-on-surface": "#f3f0ef",
+                    "on-secondary": "#ffffff",
+                    "tertiary": "#5f5e59",
+                    "on-primary-fixed-variant": "#8f1200",
+                    "on-secondary-container": "#3b6d68",
+                    "on-tertiary-fixed": "#1c1c18",
+                    "on-secondary-fixed-variant": "#194f4a",
+                    "on-primary-fixed": "#3f0400",
+                    "outline-variant": "#e3beb7",
+                    "surface-container-high": "#eae7e7",
+                    "error-container": "#ffdad6",
+                    "on-primary-container": "#5c0800",
+                    "surface-tint": "#b5250e",
+                    "tertiary-fixed": "#e5e2db",
+                    "error": "#ba1a1a",
+                    "outline": "#8f706a",
+                    "on-background": "#1c1b1b",
+                    "primary-container": "#ff5a3d",
+                    "on-primary": "#ffffff",
+                    "tertiary-fixed-dim": "#c9c6c0",
+                    "tertiary-container": "#94928c",
+                    "background": "#fcf9f8",
+                    "surface-container": "#f0eded",
+                    "on-secondary-fixed": "#00201e",
+                    "secondary-fixed-dim": "#9dd0ca",
+                    "inverse-primary": "#ffb4a5",
+                    "surface-container-highest": "#e5e2e1",
+                    "secondary-fixed": "#b8ede6",
+                    "surface-container-lowest": "#ffffff",
+                    "primary": "#b5250e",
+                    "primary-fixed-dim": "#ffb4a5",
+                    "primary-fixed": "#ffdad3",
+                    "on-tertiary": "#ffffff",
+                    "surface": "#fcf9f8",
+                    "surface-bright": "#fcf9f8",
+                    "on-error": "#ffffff",
+                    "on-tertiary-fixed-variant": "#474742",
+                    "surface-dim": "#dcd9d9",
+                    "on-tertiary-container": "#2b2b27",
+                    "surface-variant": "#e5e2e1",
+                    "on-error-container": "#93000a",
+                    "inverse-surface": "#313030",
+                    "secondary-container": "#b8ede6",
+                    "surface-container-low": "#f6f3f2",
+                    "secondary": "#346762"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "xs": "8px",
+                    "lg": "32px",
+                    "container-max": "1200px",
+                    "sm": "16px",
+                    "gutter": "20px",
+                    "md": "24px",
+                    "margin-mobile": "16px",
+                    "xl": "48px",
+                    "base": "4px"
+            },
+            "fontFamily": {
+                    "body-lg": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "title-lg": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "body-md": ["Inter"],
+                    "display": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "label-md": ["Inter"]
+            },
+            "fontSize": {
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "title-lg": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "700"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "display": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        body {
+            background-color: #FFFDF9; /* Cream Level 0 */
+            -webkit-font-smoothing: antialiased;
+        }
+        .ai-shadow {
+            box-shadow: 0px 10px 30px rgba(74, 124, 119, 0.15); /* Sage tinted shadow for AI */
+        }
+        .float-shadow {
+            box-shadow: 0px 10px 30px rgba(26, 26, 26, 0.05);
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="font-body-md text-on-surface w-full max-w-[390px] mx-auto min-h-screen relative overflow-x-hidden">
+<!-- TopAppBar -->
+<header class="bg-surface shadow-sm sticky top-0 z-50 flex justify-between items-center w-full px-margin-mobile h-16">
+<div class="flex items-center gap-2">
+<button class="text-on-surface-variant scale-95 active:scale-90 transition-transform">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">arrow_back</span>
+</button>
+<h1 class="text-title-lg font-title-lg font-bold text-primary">AI Restaurant Recommendations</h1>
+</div>
+<button class="text-on-surface-variant scale-95 active:scale-90 transition-transform hover:text-primary transition-colors duration-200">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">account_circle</span>
+</button>
+</header>
+<main class="pb-xl">
+<!-- Result Summary Banner -->
+<section class="bg-surface-container-low px-margin-mobile py-sm border-b border-surface-variant">
+<div class="flex justify-between items-start mb-2">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface mb-1">Found 12 Perfect Matches</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Based on your preferences for Italian, Cozy, under $50.</p>
+</div>
+<button class="flex items-center gap-1 text-primary bg-primary-container/10 px-3 py-1.5 rounded-full font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+                    Edit
+                </button>
+</div>
+</section>
+<!-- Metric Chips (Horizontal Scroll) -->
+<section class="px-margin-mobile py-sm">
+<div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+<div class="flex items-center gap-1.5 bg-[#4A7C77]/10 px-3 py-1.5 rounded-full shrink-0 border border-[#4A7C77]/20">
+<span class="material-symbols-outlined text-[#3b6d68] text-[16px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<span class="font-label-sm text-label-sm text-[#3b6d68]">98% Match Rate</span>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container px-3 py-1.5 rounded-full shrink-0 border border-outline-variant">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">location_on</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Within 2 miles</span>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container px-3 py-1.5 rounded-full shrink-0 border border-outline-variant">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">star</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">4.5+ Rated</span>
+</div>
+</div>
+</section>
+<!-- Ranked Cards Stack -->
+<section class="px-margin-mobile flex flex-col gap-lg mt-sm">
+<!-- Card 1: Top Match -->
+<article class="bg-surface rounded-[16px] border border-[#E5E1DA] float-shadow overflow-hidden relative">
+<!-- Rank Badge -->
+<div class="absolute top-3 left-3 z-10 bg-primary text-on-primary font-title-lg text-title-lg w-10 h-10 flex items-center justify-center rounded-full shadow-md font-bold">
+                    #1
+                </div>
+<!-- Image -->
+<div class="w-full aspect-[2/1] relative">
+<img class="w-full h-full object-cover" data-alt="A beautifully lit, warm and inviting Italian restaurant interior in a modern city. Soft ambient lighting, rustic wooden tables, and elegant modern dining chairs. The mood is cozy yet upscale, capturing a high-end light-mode aesthetic with cream and soft brown tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDyJwGIhBsr8A4cIDZoV89FMRdGdS2oKeTOtGT4zQ1M3HFxdduxVPdWLY2vMNA2t5XkS_iqeOOS-6Od096Zxjub3wUUf4TuHhEoiWUspLx5sF3Om_yELDhqiQxnS5JveBthhHAtXWxeuK1S8a3wA5fSyTrW2P0MFJRCwqdq6aCkz95SIq9tAkSn1woUO2xKyrO-EUVgOFOyfwTFsio3dQmlmkklLzPphtf2dRN7ROuOPN8n5oW0suXB"/>
+<button class="absolute top-3 right-3 bg-white/80 p-2 rounded-full backdrop-blur-sm text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined">favorite</span>
+</button>
+</div>
+<div class="p-md">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-title-lg text-title-lg font-bold text-on-surface">Luigi's Trattoria</h3>
+<div class="flex items-center text-on-surface font-label-md text-label-md font-bold">
+<span class="material-symbols-outlined text-primary text-[18px] mr-1" style="font-variation-settings: 'FILL' 1;">star</span>
+                            4.9
+                        </div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mb-3">Authentic Northern Italian • Cozy • $$</p>
+<!-- AI Explanation Section -->
+<div class="bg-secondary-container/30 rounded-lg p-3 mb-4 ai-shadow border border-secondary-container/50">
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<p class="font-label-md text-label-md text-on-surface"><strong>Why it's a match:</strong> Hits your "cozy vibe" requirement perfectly. Reviewers frequently mention the "intimate ambiance" and their handmade pasta is rated highest in the area.</p>
+</div>
+</div>
+<div class="flex gap-2">
+<button class="flex-1 bg-primary text-on-primary py-2.5 rounded-full font-label-md text-label-md font-bold text-center float-shadow active:scale-95 transition-transform">
+                            Book Table
+                        </button>
+<button class="flex-none bg-surface-container text-on-surface border border-outline-variant py-2.5 px-4 rounded-full font-label-md text-label-md active:scale-95 transition-transform flex items-center justify-center">
+<span class="material-symbols-outlined">directions</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Card 2 -->
+<article class="bg-surface rounded-[16px] border border-[#E5E1DA] float-shadow overflow-hidden relative">
+<!-- Rank Badge -->
+<div class="absolute top-3 left-3 z-10 bg-surface-variant text-on-surface font-title-lg text-title-lg w-10 h-10 flex items-center justify-center rounded-full shadow-sm font-bold border border-outline-variant">
+                    #2
+                </div>
+<!-- Image -->
+<div class="w-full aspect-[2/1] relative">
+<img class="w-full h-full object-cover" data-alt="A modern, chic pizza and pasta bar with a lively atmosphere. Warm string lights hanging from an industrial ceiling, marble countertops, and a wood-fired oven visible in the back. Crisp, bright photography reflecting a modern culinary aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAlemHcvOaLXUo5x2Gf1_Su5gEFZuNFol-AtjLGpgY_Wx9VIdcUPRBho3G_vJsH5dpkO0r5v4bq6ZT23jsBncQBgKxQywmcO1pU5ZRBEdfP8ozGnUnbI2QSQv521F3IAFGEBhmdYP6WIetE87BaGhx7JXng2qWPyO958wpxo8dNczMhfjhTxfszvHNBFB9o4tOk-t5Opgn9c94O5TtT4Ew-i9y8P_Zv3sljXlM_PjTfiO2wNksSfAev"/>
+<button class="absolute top-3 right-3 bg-white/80 p-2 rounded-full backdrop-blur-sm text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined">favorite</span>
+</button>
+</div>
+<div class="p-md">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-title-lg text-title-lg font-bold text-on-surface">Osteria Bianca</h3>
+<div class="flex items-center text-on-surface font-label-md text-label-md font-bold">
+<span class="material-symbols-outlined text-primary text-[18px] mr-1" style="font-variation-settings: 'FILL' 1;">star</span>
+                            4.7
+                        </div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mb-3">Modern Italian • Lively • $$</p>
+<!-- AI Explanation Section -->
+<div class="bg-secondary-container/20 rounded-lg p-3 mb-4 border border-outline-variant/30">
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-secondary/70 text-[20px] mt-0.5">psychology</span>
+<p class="font-label-md text-label-md text-on-surface-variant">Great alternative with excellent vegetarian options. Slightly less intimate but fits the budget perfectly.</p>
+</div>
+</div>
+<div class="flex gap-2">
+<button class="flex-1 bg-surface-container text-on-surface border border-outline-variant py-2.5 rounded-full font-label-md text-label-md font-bold text-center active:scale-95 transition-transform hover:bg-surface-variant">
+                            View Menu
+                        </button>
+<button class="flex-none bg-surface-container text-on-surface border border-outline-variant py-2.5 px-4 rounded-full font-label-md text-label-md active:scale-95 transition-transform flex items-center justify-center hover:bg-surface-variant">
+<span class="material-symbols-outlined">directions</span>
+</button>
+</div>
+</div>
+</article>
+</section>
+</main>
+</body></html>

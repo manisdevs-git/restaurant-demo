@@ -10,3 +10,7 @@ __pycache__/
 
 data/processed/*
 !data/processed/.gitkeep
+
+.vercel
+.railway
+node_modules/

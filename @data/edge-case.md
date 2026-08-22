@@ -1,7 +1,8 @@
 # Edge Cases & Test Cases — Restaurant Recommendation System
 
 > **Project:** `restaurant-demo`  
-> **Reference:** [Architecture](./architecture.md) | [Implementation Plan](./implementation-plan.md)
+> **Reference:** [Architecture](./architecture.md) | [Implementation Plan](./implementation-plan.md)  
+> **Note:** Pipeline P0 cases are implemented locally. DEP-* and Stitch UI states are **Phase 8–10**.
 
 ---
 
@@ -217,6 +218,8 @@ def test_hallucinated_restaurant_filtered(mock_llm_hallucination, candidates, pr
 
 ## 6. UI Layer
 
+Visual states for the production frontend are specified in [zomato_sample](./zomato_sample/README.md) (idle, loading, success, fallback, empty, error). Streamlit (`ui/`) is the existing local demo and may stay simpler. **Phase 8** builds `frontend/` to match Stitch. **Phase 9** implements DEP CORS / 503.
+
 ### 6.1 Edge Cases
 
 | ID | Scenario | Expected Behavior | Priority |
@@ -243,7 +246,22 @@ def test_hallucinated_restaurant_filtered(mock_llm_hallucination, candidates, pr
 
 ---
 
-## 8. Security Edge Cases
+## 8. Path 2A Deployment (Railway + Vercel)
+
+### 8.1 Edge Cases
+
+| ID | Scenario | Expected Behavior | Priority |
+|---|---|---|---|
+| DEP-01 | Railway missing `LLM_API_KEY` | App starts; fallback ranking; `llm_used: false` | P0 |
+| DEP-02 | Hugging Face download fails on Railway cold start | Use parquet cache if present; else 503 with a clear error | P0 |
+| DEP-03 | Vercel `API_BASE_URL` missing or wrong | UI shows a connection error; no crash | P0 |
+| DEP-04 | Browser CORS preflight to Railway | Succeeds from the Vercel origin; unknown origins rejected | P0 |
+| DEP-05 | Railway dyno sleep / first request | Request may be slow; UI shows loading | P1 |
+| DEP-06 | LLM key set on Vercel | Treat as a config defect; production must keep `LLM_API_KEY` on Railway only | P0 |
+
+---
+
+## 9. Security Edge Cases
 
 | ID | Scenario | Expected Behavior | Priority |
 |---|---|---|---|
@@ -253,7 +271,7 @@ def test_hallucinated_restaurant_filtered(mock_llm_hallucination, candidates, pr
 
 ---
 
-## 9. Test Organization
+## 10. Test Organization
 
 ```
 tests/
@@ -280,7 +298,7 @@ tests/
 
 ---
 
-## 10. Handling Policy Summary
+## 11. Handling Policy Summary
 
 When filters return **zero results**, respond with:
 
@@ -318,5 +336,7 @@ When **LLM fails**, respond with:
 ## Related Documents
 
 - [Architecture](./architecture.md)
-- [Implementation Plan](./implementation-plan.md)
+- [Implementation Plan](./implementation-plan.md) — start Phase 8
 - [Evaluation](./eval.md)
+- [Deployment Plan](./deployment-plan.md)
+- [Frontend design (Stitch)](./zomato_sample/README.md)
