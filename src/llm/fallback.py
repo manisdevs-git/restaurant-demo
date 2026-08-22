@@ -14,16 +14,17 @@ def _format_cost(restaurant: Restaurant) -> str | None:
 
 
 def _template_explanation(preferences: UserPreferences, restaurant: Restaurant) -> str:
-    parts = [
-        f"{restaurant.name} is rated {restaurant.rating:.1f}" if restaurant.rating is not None else restaurant.name,
-        f"serving {restaurant.cuisine}",
-        f"in {restaurant.locality or preferences.location}",
-    ]
+    place = restaurant.locality or preferences.location
+    cuisine = restaurant.cuisine or "restaurant"
+    if restaurant.rating is not None:
+        lead = f"{restaurant.name} is a {restaurant.rating:.1f}-star {cuisine} spot in {place}"
+    else:
+        lead = f"{restaurant.name} is a {cuisine} spot in {place}"
     if restaurant.cost_for_two is not None:
-        parts.append(f"with an estimated cost of ₹{restaurant.cost_for_two} for two")
+        lead += f", around ₹{restaurant.cost_for_two} for two"
     if preferences.additional_preferences:
-        parts.append(f"which may suit your preference for {preferences.additional_preferences}")
-    return ", ".join(parts) + "."
+        lead += f". It may suit someone looking for {preferences.additional_preferences}"
+    return lead + "."
 
 
 def build_fallback_recommendations(

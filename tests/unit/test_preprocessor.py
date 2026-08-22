@@ -6,6 +6,7 @@ import pytest
 from src.data.preprocessor import (
     derive_budget_tier,
     extract_city_from_address,
+    fix_mojibake,
     normalize_location,
     parse_cost,
     parse_rating,
@@ -102,6 +103,12 @@ def test_preprocess_row_maps_dataset_columns():
     assert restaurant.rating == 4.1
     assert restaurant.cost_for_two == 800
     assert restaurant.budget_tier == "medium"
+
+
+def test_fix_mojibake_decodes_double_encoded_name():
+    original = "Sant\u00e9"
+    garbled = original.encode("utf-8").decode("latin-1").encode("utf-8").decode("latin-1")
+    assert fix_mojibake(garbled) == original
 
 
 def test_preprocess_row_skips_missing_name():

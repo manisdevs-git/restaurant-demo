@@ -24,6 +24,8 @@ Return valid JSON only with this schema:
   ]
 }
 Keep explanations specific to user preferences and restaurant attributes.
+Write a short, warm summary a diner would enjoy. Mention the exact number of restaurants you return.
+Do not mention AI, datasets, candidates, or ranking algorithms.
 Use the exact restaurant_name values from the candidate list."""
 
 

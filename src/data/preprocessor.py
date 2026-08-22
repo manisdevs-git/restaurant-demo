@@ -29,6 +29,18 @@ RAW_REST_TYPE_COLUMN = "rest_type"
 RAW_VOTES_COLUMN = "votes"
 
 
+def fix_mojibake(value: str) -> str:
+    text = value
+    for _ in range(3):
+        if "Ã" not in text and "Â" not in text:
+            break
+        try:
+            text = text.encode("latin-1").decode("utf-8")
+        except (UnicodeDecodeError, UnicodeEncodeError):
+            break
+    return " ".join(text.replace("\xa0", " ").split())
+
+
 def normalize_text(value: str | None) -> str:
     if value is None or not isinstance(value, str):
         return ""
@@ -128,6 +140,7 @@ def preprocess_row(row: dict[str, Any], index: int) -> Restaurant | None:
     name = row.get(RAW_NAME_COLUMN)
     if not name or not str(name).strip():
         return None
+    name = fix_mojibake(str(name).strip())
 
     city = extract_city_from_address(row.get(RAW_ADDRESS_COLUMN))
     locality = normalize_text(row.get(RAW_LOCATION_COLUMN)) or None
@@ -196,4 +209,10 @@ def _clean_record(record: dict[str, Any]) -> dict[str, Any]:
 
 def dataframe_to_restaurants(dataframe: pd.DataFrame) -> list[Restaurant]:
     records = dataframe.to_dict(orient="records")
-    return [Restaurant(**_clean_record(record)) for record in records]
+    restaurants: list[Restaurant] = []
+    for record in records:
+        cleaned = _clean_record(record)
+        if isinstance(cleaned.get("name"), str):
+            cleaned["name"] = fix_mojibake(cleaned["name"])
+        restaurants.append(Restaurant(**cleaned))
+    return restaurants

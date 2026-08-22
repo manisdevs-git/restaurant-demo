@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 
 from pydantic import ValidationError
 
@@ -131,6 +132,18 @@ def _pad_recommendations(
     return padded
 
 
+def _align_summary_count(summary: str, count: int) -> str:
+    if not summary or count < 1:
+        return summary
+    updated = re.sub(r"\btop\s+\d+\b", f"top {count}", summary, flags=re.IGNORECASE)
+    return re.sub(
+        r"\b\d+\s+(?:[\w-]+\s+)?restaurant recommendations?\b",
+        f"{count} restaurant recommendation{'s' if count != 1 else ''}",
+        updated,
+        flags=re.IGNORECASE,
+    )
+
+
 def _build_llm_response(
     preferences: UserPreferences,
     candidates: list[Restaurant],
@@ -140,7 +153,7 @@ def _build_llm_response(
     recommendations = _pad_recommendations(validated, candidates, preferences)
 
     return RecommendationResponse(
-        summary=payload.summary,
+        summary=_align_summary_count(payload.summary, len(recommendations)),
         recommendations=recommendations,
         metadata=RecommendationMetadata(
             candidate_count=len(candidates),

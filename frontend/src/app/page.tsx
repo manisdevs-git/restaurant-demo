@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Header } from "@/components/Header";
 import { PreferenceForm } from "@/components/PreferenceForm";
-import { PreferenceNav } from "@/components/PreferenceNav";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { IdleState } from "@/components/states/IdleState";
@@ -41,7 +40,7 @@ export default function Home() {
     const healthy = await checkHealth();
     if (!healthy) {
       setUiState("error");
-      setErrorMessage("We're having trouble connecting to our servers. Please check your connection or try again later.");
+      setErrorMessage("We couldn't reach the restaurant service. Check your connection and try again.");
       setBootstrapping(false);
       return false;
     }
@@ -64,7 +63,7 @@ export default function Home() {
       return true;
     } catch (error) {
       setUiState("error");
-      setErrorMessage(error instanceof ApiError ? error.message : "Could not load restaurant metadata.");
+      setErrorMessage(error instanceof ApiError ? error.message : "Could not load cities and cuisines.");
       return false;
     } finally {
       setBootstrapping(false);
@@ -108,7 +107,7 @@ export default function Home() {
   const submitRecommendations = useCallback(
     async (nextPreferences = preferences) => {
       if (!nextPreferences.location.trim()) {
-        setLocationError("Location is required");
+        setLocationError("Choose a city");
         document.getElementById("field-location")?.scrollIntoView({ behavior: "smooth" });
         return;
       }
@@ -131,7 +130,7 @@ export default function Home() {
         setErrorMessage(
           error instanceof ApiError
             ? error.message
-            : "Internal Server Error. We encountered an issue generating your personalized list.",
+            : "Something went wrong while building your list. Please try again.",
         );
       }
     },
@@ -197,36 +196,25 @@ export default function Home() {
   }
 
   return (
-    <div className="h-full flex flex-col bg-background text-on-surface overflow-hidden">
+    <div className="min-h-full flex flex-col">
       <Header />
-      <div className="flex flex-1 overflow-hidden w-full max-w-[1200px] mx-auto">
-        <PreferenceNav
-          preferences={preferences}
-          loading={uiState === "loading"}
-          onSubmit={() => void submitRecommendations()}
-        />
-        <main className="flex-1 h-full overflow-y-auto bg-cream p-margin-mobile md:p-lg">
-          {offline ? (
-            canvas
-          ) : (
-            <div className="flex flex-col lg:flex-row gap-lg">
-              <div className="w-full lg:w-[360px] shrink-0">
-                <PreferenceForm
-                  preferences={preferences}
-                  locations={locations}
-                  cuisines={cuisines}
-                  locationError={locationError}
-                  disabled={uiState === "loading" || bootstrapping}
-                  loading={uiState === "loading"}
-                  onChange={setPreferences}
-                  onSubmit={() => void submitRecommendations()}
-                />
-              </div>
-              <div className="flex-1 min-w-0">{canvas}</div>
-            </div>
+      <main className="flex-1">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-6 md:py-8 space-y-6">
+          {offline ? null : (
+            <PreferenceForm
+              preferences={preferences}
+              locations={locations}
+              cuisines={cuisines}
+              locationError={locationError}
+              disabled={uiState === "loading" || bootstrapping}
+              loading={uiState === "loading"}
+              onChange={setPreferences}
+              onSubmit={() => void submitRecommendations()}
+            />
           )}
-        </main>
-      </div>
+          {canvas}
+        </div>
+      </main>
     </div>
   );
 }
